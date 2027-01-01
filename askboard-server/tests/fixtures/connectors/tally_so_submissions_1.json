@@ -1,0 +1,23 @@
+{
+  "page": 1,
+  "limit": 50,
+  "hasMore": true,
+  "questions": [
+    {"id": "qA", "type": "INPUT_TEXT", "title": "Full name"},
+    {"id": "qB", "type": "CHECKBOXES", "title": "Topics"},
+    {"id": "qC", "type": "INPUT_NUMBER", "title": "Seats"}
+  ],
+  "submissions": [
+    {
+      "id": "sub1",
+      "formId": "w2Ez1a",
+      "isCompleted": true,
+      "submittedAt": "2026-12-02T09:30:00.000Z",
+      "responses": [
+        {"id": "r1", "questionId": "qA", "answer": "Priya"},
+        {"id": "r2", "questionId": "qB", "answer": ["SQL", "Charts"]},
+        {"id": "r3", "questionId": "qC", "answer": 2}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "page": 2,
+  "limit": 50,
+  "hasMore": false,
+  "questions": [
+    {"id": "qA", "type": "INPUT_TEXT", "title": "Full name"},
+    {"id": "qB", "type": "CHECKBOXES", "title": "Topics"},
+    {"id": "qC", "type": "INPUT_NUMBER", "title": "Seats"}
+  ],
+  "submissions": [
+    {
+      "id": "sub2",
+      "formId": "w2Ez1a",
+      "isCompleted": true,
+      "submittedAt": "2026-12-03T11:00:00.000Z",
+      "responses": [
+        {"id": "r4", "questionId": "qA", "answer": "Rohan"},
+        {"id": "r5", "questionId": "qC", "answer": 1}
+      ]
+    }
+  ]
+}

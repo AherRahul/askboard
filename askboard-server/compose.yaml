@@ -1,0 +1,199 @@
+# Local development stack for the FastAPI server.
+#   docker compose up -d --build        start the API (port 8000), worker, Redis (6380) and Mailpit (8025)
+#   docker compose exec api alembic upgrade head
+#   docker compose exec api python -m app.cli seed
+#   docker compose exec api pytest
+#
+# Postgres is the existing `dataviz-postgres` container on host port 5434 (see README.md);
+# the API reaches it through host.docker.internal. Databases: dataviz_app and dataviz_test.
+name: dataviz
+
+x-api-env: &api-env
+  DV_DATABASE_URL: postgresql+psycopg://dataviz:dataviz@host.docker.internal:5434/dataviz_app
+  DV_TEST_DATABASE_URL: postgresql+psycopg://dataviz:dataviz@host.docker.internal:5434/dataviz_test
+  DV_REDIS_URL: redis://redis:6379/0
+  DV_TEST_REDIS_URL: redis://redis:6379/1
+  # Mail goes to Mailpit unless .env names a real SMTP server (DV_SMTP_HOST and the rest, see .env.example).
+  # `environment` wins over `env_file`, so these two read .env themselves, with Mailpit as the fallback.
+  DV_SMTP_HOST: ${DV_SMTP_HOST:-mailpit}
+  DV_SMTP_PORT: ${DV_SMTP_PORT:-1025}
+  # Uploaded files (stored as Parquet) live in a named volume, never in the source folder.
+  DV_STORAGE_ROOT: /data/storage
+  # Local development connects to databases on this machine (host.docker.internal), which the
+  # private network guard refuses by default (plan 01, 4.5).
+  DV_ALLOW_PRIVATE_NETWORKS: "true"
+  # Insight AI (phase 08): offer the scripted stand-in model, so the dev app and end-to-end runs can ask
+  # questions without a provider key (it never reaches a provider). Tests set it themselves.
+  DV_AI_FAKE_MODEL: "true"
+
+services:
+  api:
+    build: .
+    image: dataviz-api:dev
+    # Polling, because file events from a Windows bind mount don't reach the container.
+    # app.devserver is uvicorn with the same arguments, but a failed file watcher (the VM short of
+    # memory) is replaced instead of silently ending auto-reload; see app/devserver.py.
+    # --timeout-graceful-shutdown: a reload otherwise waits for every open stream (a browser's live
+    # updates) to close, and the API stops answering until someone restarts it.
+    command: >
+      python -m app.devserver app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app
+      --timeout-graceful-shutdown 5 --proxy-headers --forwarded-allow-ips=*
+    env_file: &env-file
+      - path: .env
+        required: false
+    environment:
+      <<: *api-env
+      WATCHFILES_FORCE_POLLING: "true"
+      # One poll a second, not every 0.3 s: a third of the load on the bind mount, a reload at most a
+      # second later.
+      WATCHFILES_POLL_DELAY_MS: "1000"
+    # If the watcher can't be brought back, app.devserver exits with an error; this starts it again.
+    restart: on-failure
+    ports: ["8000:8000"]
+    volumes: [".:/code", "storage:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [redis, mailpit]
+
+  # Background jobs: the connection health check and clean-up (phase 01), SQL Lab's clean-up and history
+  # retention (phase 02); later phases add imports, alerts. -B runs the beat scheduler inside the worker,
+  # enough for development.
+  worker:
+    image: dataviz-api:dev
+    command: celery -A app.worker worker -B --loglevel=INFO --pool=solo --schedule=/tmp/celerybeat-schedule
+    env_file: *env-file
+    environment: *api-env
+    volumes: [".:/code", "storage:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [api, redis]
+
+  # SQL Lab's query jobs (phase 02): their own queue and a thread pool, so several queries run at once and
+  # a long one never holds up the scheduled jobs above. Restart it after editing app/sqllab or app/connections.
+  worker-sql:
+    image: dataviz-api:dev
+    command: celery -A app.worker worker -Q sql --pool=threads --concurrency=8 --loglevel=INFO -n sql@%h
+    env_file: *env-file
+    environment: *api-env
+    volumes: [".:/code", "storage:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [api, redis]
+
+  # Dataset imports and column profiling (phase 03): their own queues, so a long import never holds up SQL Lab
+  # or the scheduled jobs. Restart it after editing app/datasets. Phase 13: document indexing (`documents`) and
+  # app connector syncs (`sync`) run here too.
+  worker-data:
+    image: dataviz-api:dev
+    command: celery -A app.worker worker -Q imports,profile,documents,sync --pool=threads --concurrency=4 --loglevel=INFO -n data@%h
+    env_file: *env-file
+    environment: *api-env
+    volumes: [".:/code", "storage:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [api, redis]
+
+  # Alerts, reports and workflow runs (phase 10): their own queues, so a slow report or a long workflow never
+  # holds up the beat scheduler, SQL Lab or imports. Restart it after editing app/alerts or app/workflows.
+  worker-auto:
+    image: dataviz-api:dev
+    command: celery -A app.worker worker -Q alerts,workflows --pool=threads --concurrency=4 --loglevel=INFO -n auto@%h
+    env_file: *env-file
+    environment: *api-env
+    volumes: [".:/code", "storage:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [api, redis]
+
+  # PDF and large CSV exports (phase 06): their own queue and image (Dockerfile.export adds Playwright and
+  # Chromium), two renders at once. Chromium opens the print page through the Vite dev server on this machine.
+  # `docker compose up -d --build worker-export` builds and starts only this one; restart it after editing
+  # app/exports.
+  worker-export:
+    build:
+      context: .
+      dockerfile: Dockerfile.export
+    image: dataviz-export:dev
+    command: celery -A app.worker worker -Q exports --concurrency=2 --loglevel=INFO -n export@%h
+    env_file: *env-file
+    environment:
+      <<: *api-env
+      DV_PRINT_BASE_URL: http://host.docker.internal:5173
+    volumes: [".:/code", "storage:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    # Not on `api`: `up --build worker-export` would rebuild the shared api image with it.
+    depends_on: [redis]
+
+  # Python Lab runs (phase 11): the `python` queue, five runs at once. The only service with Docker access, and
+  # only through docker-proxy below: each run gets a throw-away sandbox container from the algoinsight-pylab
+  # image (no network, read-only, capped CPU, memory, processes and time) that mounts just its own job folder of
+  # the pylab-work volume. Restart it after editing app/pylab.
+  pyrunner:
+    image: dataviz-api:dev
+    command: celery -A app.worker worker -Q python --pool=threads --concurrency=5 --loglevel=INFO -n pyrunner@%h
+    env_file: *env-file
+    environment:
+      <<: *api-env
+      DOCKER_HOST: tcp://docker-proxy:2375
+      DV_PYLAB_WORK: /work
+      # Compose names the volume below "{project}_pylab-work".
+      DV_PYLAB_WORK_VOLUME: dataviz_pylab-work
+    volumes: [".:/code", "storage:/data", "pylab-work:/work"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [api, redis, docker-proxy]
+
+  # The Docker API cut down to containers (create, start, wait, kill, remove, logs, stats): no exec, images,
+  # volumes, networks, builds or swarm. Reachable only on this compose network, by pyrunner.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:v0.4.2
+    environment:
+      CONTAINERS: 1
+      POST: 1
+      EXEC: 0
+      IMAGES: 0
+      VOLUMES: 0
+      NETWORKS: 0
+      BUILD: 0
+      INFO: 0
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+
+  # The sandbox image (pylab-runtime/): built, never started by compose.
+  #   docker compose build pylab-runtime
+  pylab-runtime:
+    build: ./pylab-runtime
+    image: algoinsight-pylab:base
+    profiles: ["build-only"]
+
+  redis:
+    image: redis:7-alpine
+    # 6379 on this machine belongs to another project's Redis.
+    ports: ["6380:6379"]
+
+  # Catches every email the API sends in development: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025", "1025:1025"]
+
+  # Sample databases for the demo company (demo/bluebird/README.md says how to fill them): a MySQL with
+  # `bluebird_ops` and a MongoDB with `bluebird_engage`, each with a read-only login `bluebird_reader`. A
+  # workspace connects to them at host.docker.internal:3307 and :27018, like any database on this machine.
+  # 27017 on this machine belongs to another project's MongoDB.
+  demo-mysql:
+    image: mysql:8.4
+    # Small caches: sample data on a laptop, next to everything else (about 150 MB instead of 550 MB).
+    command: --innodb-buffer-pool-size=96M --performance-schema=OFF --skip-name-resolve
+    environment:
+      MYSQL_ROOT_PASSWORD: demo-root
+    ports: ["3307:3306"]
+    volumes: ["demo-mysql:/var/lib/mysql"]
+
+  demo-mongo:
+    image: mongo:7.0
+    command: --wiredTigerCacheSizeGB 0.25
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: demo-root
+    ports: ["27018:27017"]
+    volumes: ["demo-mongo:/data/db"]
+
+volumes:
+  storage:
+  demo-mysql:
+  demo-mongo:
+  # Python Lab job folders ({job_id}/in and /out), emptied after each run.
+  pylab-work:

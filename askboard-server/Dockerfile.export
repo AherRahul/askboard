@@ -1,0 +1,33 @@
+# Image for the PDF export worker (plan 06 section 4.7): the same dependencies as the API image (Dockerfile),
+# plus Playwright and a headless Chromium that prints the dashboard's print page to PDF.
+#
+# A separate file on purpose: the API, the other workers and the test run never carry a browser, and building
+# this one (`docker compose up -d --build worker-export`) never touches the shared dataviz-api:dev image.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/code \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+WORKDIR /code
+
+# The runtime dependencies of pyproject.toml plus its `export` extra (Playwright); not the dev tools.
+COPY pyproject.toml ./
+RUN python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; \
+print('\n'.join(p['dependencies'] + p['optional-dependencies']['export']))" > /tmp/requirements.txt \
+ && pip install -r /tmp/requirements.txt
+
+# Chromium and the system libraries it needs (fonts included), in a fixed place every user can read.
+# Playwright's own Node driver needs libatomic, which the slim image leaves out.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libatomic1 \
+ && rm -rf /var/lib/apt/lists/* \
+ && playwright install --with-deps chromium
+
+COPY . .
+
+# Two renders at once, each in its own process (Playwright's sync API keeps one browser per process).
+CMD ["celery", "-A", "app.worker", "worker", "-Q", "exports", "--concurrency=2", "--loglevel=INFO"]

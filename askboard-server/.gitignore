@@ -1,0 +1,16 @@
+# The repo's root .gitignore covers Python caches, virtualenvs and secrets; these are the server's own.
+
+# Local settings and keys (commit .env.example only)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/

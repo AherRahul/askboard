@@ -1,0 +1,40 @@
+# The Python Lab sandbox's base package set (plan 11 section 4.4, "Runtime image"), pinned, dependencies included
+# (the output of `pip freeze` in the built image), so every build gets the same set.
+# One `name==version` per line. The API's live checks (POST /python-lab/validate) read this file to know which
+# imports the image can satisfy, so keep it plain: no extras, markers, URLs or -r lines.
+
+# The docs' list
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.10.0
+statsmodels==0.15.0
+polars==2.2.0
+matplotlib==3.11.2
+seaborn==0.13.2
+plotly==7.3.0
+pyarrow==27.0.0
+
+# The harness: libseccomp through ctypes (no compiler), for the in-process filter on execve and inet sockets
+pyseccomp==0.1.2
+
+# What the packages above depend on
+cloudpickle==3.1.3
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+formulaic==1.2.2
+interface_meta==2.0.1
+joblib==1.6.0
+kiwisolver==1.5.1
+narwhals==2.31.0
+packaging==26.4
+patsy==1.0.3
+pillow==13.0.0
+polars-runtime-32==2.2.0
+pyparsing==3.3.4
+python-dateutil==4.0.0
+threadpoolctl==3.8.0
+typing_extensions==4.16.0
+tzdata==2026.6
+wrapt==2.5.2

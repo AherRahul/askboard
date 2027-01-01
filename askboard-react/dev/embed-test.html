@@ -1,0 +1,182 @@
+<!doctype html>
+<!--
+  Embed test host (plan 06, 4.4): a customer's page with a dashboard embed in it. Served by
+  dev/embed-host.mjs on http://localhost:4100 and http://localhost:4200, development only.
+
+  Settings come from the form or from this page's address (the address loads the embed straight away):
+    embed    the embed address from the share dialog (required)
+    secret   the embed's secret; left out, the embed opens without a viewer token
+    rows     the token's rows claim as JSON, e.g. {"store_id":42} or {"store_id":[42,57]}
+    filters  the token's filters claim as JSON (optional)
+    seconds  how long the token lasts (default 3600; the embed asks for a new one a minute before)
+    renew    0 = don't answer when the embed asks for a new token
+    tamper   JSON rows written into the signed token afterwards, keeping the old signature (an edited
+             token, which the embed must refuse)
+
+  Messages go to and come from the embed's own origin only, as a real host page should do.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Embed test host</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        color: #1f2937;
+        background: #f3f4f6;
+      }
+      header {
+        padding: 12px 20px;
+        background: #111827;
+        color: #f9fafb;
+      }
+      main {
+        display: grid;
+        gap: 16px;
+        padding: 20px;
+      }
+      form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 10px 16px;
+        align-items: end;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 12px;
+        color: #4b5563;
+      }
+      input {
+        padding: 6px 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font: inherit;
+      }
+      button {
+        padding: 7px 14px;
+        border: 0;
+        border-radius: 6px;
+        background: #2563eb;
+        color: white;
+        font: inherit;
+        cursor: pointer;
+      }
+      iframe {
+        width: 100%;
+        height: 640px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background: white;
+      }
+      #log {
+        margin: 0;
+        padding-left: 20px;
+        font:
+          12px/1.6 ui-monospace,
+          monospace;
+        color: #374151;
+      }
+    </style>
+  </head>
+  <body>
+    <header><strong>Embed test host</strong> - <span id="origin"></span></header>
+    <main>
+      <form id="settings">
+        <label>Embed address <input name="embed" placeholder="http://app.localhost:5173/embed/dashboards/..." /></label>
+        <label>Embed secret <input name="secret" placeholder="Leave empty for no viewer token" /></label>
+        <label>Rows (JSON) <input name="rows" placeholder='{"store_id": 42}' /></label>
+        <label>Filters (JSON, optional) <input name="filters" /></label>
+        <label>Token lasts (seconds) <input name="seconds" type="number" min="5" value="3600" /></label>
+        <label
+          ><span><input name="renew" type="checkbox" checked /> Answer renewals</span></label
+        >
+        <label>Edit the rows after signing (JSON) <input name="tamper" /></label>
+        <button type="submit">Load the embed</button>
+      </form>
+      <iframe id="embed" title="Embedded dashboard"></iframe>
+      <ol id="log"></ol>
+    </main>
+    <script type="module">
+      const form = document.getElementById('settings');
+      const frame = document.getElementById('embed');
+      const logList = document.getElementById('log');
+      document.getElementById('origin').textContent = location.origin;
+
+      function log(text) {
+        const item = document.createElement('li');
+        item.textContent = `${new Date().toLocaleTimeString()} ${text}`;
+        logList.append(item);
+      }
+
+      const settings = () => Object.fromEntries(new FormData(form));
+      const json = (text) => (text && text.trim() ? JSON.parse(text) : undefined);
+      const base64url = (text) => btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const unbase64url = (part) => atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+
+      /** What the customer's server does: sign a token for the signed-in visitor. */
+      async function newToken() {
+        const { secret, rows, filters, seconds } = settings();
+        const reply = await fetch('/dev/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ secret, rows: json(rows) ?? {}, filters: json(filters), seconds: Number(seconds) })
+        });
+        const body = await reply.json();
+        if (!reply.ok) throw new Error(body.error);
+        const tamper = json(settings().tamper);
+        if (!tamper) return body.token;
+        // An edited token: new rows in the payload, the old signature left as it was.
+        const [header, payload, signature] = body.token.split('.');
+        const claims = { ...JSON.parse(unbase64url(payload)), rows: tamper };
+        return `${header}.${base64url(JSON.stringify(claims))}.${signature}`;
+      }
+
+      const embedOrigin = () => new URL(settings().embed).origin;
+
+      async function load() {
+        const { embed, secret } = settings();
+        if (!embed) return;
+        if (!secret) {
+          frame.src = embed;
+          log('loaded the embed without a viewer token');
+          return;
+        }
+        frame.src = `${embed}#viewer=${await newToken()}`;
+        log('loaded the embed with a viewer token');
+      }
+
+      window.addEventListener('message', async (event) => {
+        if (!settings().embed || event.origin !== embedOrigin() || event.source !== frame.contentWindow) return;
+        const message = event.data ?? {};
+        if (message.type === 'dataviz:resize' && typeof message.height === 'number') {
+          frame.style.height = `${Math.max(200, Math.ceil(message.height))}px`;
+        } else if (message.type === 'dataviz:viewer-expiring') {
+          log('the embed asked for a new token');
+          if (!form.elements.renew.checked) return;
+          frame.contentWindow.postMessage({ type: 'dataviz:viewer', token: await newToken() }, embedOrigin());
+          log('sent a new token');
+        }
+      });
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        load().catch((error) => log(`could not load: ${error.message}`));
+      });
+
+      // Settings in the address fill the form and load the embed at once.
+      const params = new URLSearchParams(location.search);
+      for (const [key, value] of params) {
+        const field = form.elements[key];
+        if (!field) continue;
+        if (field.type === 'checkbox') field.checked = value !== '0';
+        else field.value = value;
+      }
+      if (params.has('embed')) load().catch((error) => log(`could not load: ${error.message}`));
+    </script>
+  </body>
+</html>

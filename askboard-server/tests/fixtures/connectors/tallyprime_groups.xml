@@ -1,0 +1,7 @@
+<ENVELOPE>
+ <HEADER><VERSION>1</VERSION><STATUS>1</STATUS></HEADER>
+ <BODY><DESC></DESC><DATA><COLLECTION>
+  <GROUP NAME="Sundry Debtors" RESERVEDNAME="Sundry Debtors"><PARENT TYPE="String">Current Assets</PARENT><GUID TYPE="String">guid-group-1</GUID></GROUP>
+  <GROUP NAME="Sales Accounts" RESERVEDNAME="Sales Accounts"><PARENT TYPE="String"></PARENT><GUID TYPE="String">guid-group-2</GUID></GROUP>
+ </COLLECTION></DATA></BODY>
+</ENVELOPE>

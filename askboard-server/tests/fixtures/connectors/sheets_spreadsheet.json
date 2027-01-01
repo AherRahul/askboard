@@ -1,0 +1,7 @@
+{
+  "sheets": [
+    {"properties": {"title": "Orders", "sheetType": "GRID"}},
+    {"properties": {"title": "Returns", "sheetType": "GRID"}},
+    {"properties": {"title": "Sales chart", "sheetType": "OBJECT"}}
+  ]
+}

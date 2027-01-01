@@ -1,0 +1,9 @@
+# The image only needs the Python app; secrets and caches stay out.
+.env
+.env.*
+!.env.example
+*.log
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache

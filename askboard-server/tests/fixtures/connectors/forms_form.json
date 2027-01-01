@@ -1,0 +1,23 @@
+{
+  "formId": "1FaIpQLSdTestFormId0001",
+  "info": {"title": "Event feedback"},
+  "items": [
+    {"itemId": "a1", "title": "Your name", "questionItem": {"question": {"questionId": "q1", "textQuestion": {}}}},
+    {
+      "itemId": "a2",
+      "title": "Sessions attended",
+      "questionItem": {"question": {"questionId": "q2", "choiceQuestion": {"type": "CHECKBOX"}}}
+    },
+    {
+      "itemId": "a3",
+      "title": "Rate the venue",
+      "questionGroupItem": {
+        "questions": [
+          {"questionId": "q3", "rowQuestion": {"title": "Food"}},
+          {"questionId": "q4", "rowQuestion": {"title": "Seating"}}
+        ]
+      }
+    },
+    {"itemId": "a4", "title": "Thank you!", "textItem": {}}
+  ]
+}

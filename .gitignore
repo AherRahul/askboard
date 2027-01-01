@@ -1,0 +1,33 @@
+# Each project keeps its own .gitignore as well; these rules cover the whole repo.
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+plan/
+
+# Python (the FastAPI server that phase 00 brings in)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets: every .env stays on this machine; .env.example files are committed
+.env
+.env.*
+!.env.example
+plan/
+
+# Test output
+test-results/
+playwright-report/
+
+# Editors and OS
+.idea/
+.DS_Store
+Thumbs.db
+
+# Note: no "*.log" rule here, because plan/**/reference/*.log are part of the plan.

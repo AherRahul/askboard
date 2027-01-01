@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+build
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+.env
+
+# Playwright
+test-results
+playwright-report
+
+# The website's machine-readable files (plan 12, 3.34): `npm run site:files` writes them, and every build does too.
+public/llms.txt
+public/llms-full.txt
+public/sitemap.xml
+public/robots.txt
+public/blog/rss.xml
+public/.well-known/security.txt

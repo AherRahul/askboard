@@ -1,0 +1,558 @@
+@import 'tailwindcss';
+
+/*
+ * The Askboard theme: the same system as the website (paper, ink and saffron), so the app, the sign-in pages and
+ * the site read as one product.
+ *
+ * A warm paper page with white cards on warm hairlines, ink (#0b1222) for text and for the main actions, a saffron
+ * tint as the highlight (the current item, a selection) with ink or saffron-ink text on it, and a saffron underline
+ * that marks links (the ink alone would read as plain text). Bricolage Grotesque for headings, Inter for text,
+ * JetBrains Mono for SQL and ids. Charts keep their own validated palette (shared/utils/chart-theme.ts).
+ *
+ * The app's components use Tailwind's stock colour names (blue-600, gray-700...), so the theme
+ * rebuilds those scales around the brand instead of renaming classes in every file:
+ *   blue  -> the accent scale: ink by default (blue-600 is the ink, blue-700 its hover, 50 to 300 warm tints).
+ *            A workspace that picks an accent colour or another theme (Settings, Appearance) swaps the whole
+ *            scale, so every "blue" class follows the pick.
+ *   gray  -> a warm grey from the paper page (50) through the hairline (200) and muted text (500) to the ink (900)
+ *   green / red / amber -> the theme's good / bad / warn steps
+ * New brand-only names: navy, navy-deep, highlight, highlight-ink, mark, and the display font.
+ * appearance-logic.ts keeps a copy of these values (DEFAULT_THEME) for the Appearance preview and its contrast test.
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* the accent, ink by default: 600 the primary button and active text, 700 its hover, 50 to 300 warm tints */
+  --color-blue-50: #f5f1ea;
+  --color-blue-100: #ede7dc;
+  --color-blue-200: #ddd5c6;
+  --color-blue-300: #a7a8ab;
+  --color-blue-400: #777a80;
+  --color-blue-500: #3c4252;
+  --color-blue-600: #0b1222;
+  --color-blue-700: #1c2640;
+  --color-blue-800: #0b1222;
+  --color-blue-900: #070c18;
+  --color-blue-950: #04070f;
+
+  /* warm grey: 50 is the page, 200 the hairline, 500 muted text, 900 the ink */
+  --color-gray-50: #f7f4ee;
+  --color-gray-100: #efebe3;
+  --color-gray-200: #e5dfd4;
+  --color-gray-300: #d2cbbe;
+  --color-gray-400: #9a968f;
+  --color-gray-500: #5c6170;
+  --color-gray-600: #474c5b;
+  --color-gray-700: #33384a;
+  --color-gray-800: #1d2333;
+  --color-gray-900: #0b1222;
+  --color-gray-950: #060a14;
+  /* The dim layer behind dialogs and drawers. Its own name, because the dark themes turn the gray scale
+     upside down (gray-900 becomes a light text colour) and a gray-900 backdrop then reads as a light haze. */
+  --color-scrim: #0b1222;
+
+  /* status: good, bad, warn (600 steps keep white text readable on toasts and badges) */
+  --color-green-100: #def7ec;
+  --color-green-200: #bcf0da;
+  --color-green-500: #0e9f6e;
+  --color-green-600: #057a55;
+  --color-green-800: #03543f;
+  --color-red-100: #fde8e8;
+  --color-red-200: #fbd5d5;
+  --color-red-500: #f05252;
+  --color-red-600: #e02424;
+  --color-red-700: #c81e1e;
+  --color-red-800: #9b1c1c;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+
+  /* brand-only names: the deep chrome steps (they follow the accent) */
+  --color-navy: #0b1222;
+  --color-navy-deep: #070c18;
+  /* The highlight: a saffron tint with saffron-ink as its text (the current nav item uses the ink, blue-800). The
+     app lays it on at 20-60 % (bg-highlight/45...), so the full tint is strong enough to still show at 30 %.
+     appearance-logic.ts re-points both at the picked accent when a workspace picks one. */
+  --color-highlight: #fad292;
+  --color-highlight-ink: #7a4a00;
+  /* The mark: the saffron underline under links and the glow around a focused field. A picked accent replaces it. */
+  --color-mark: #f5a524;
+
+  /*
+   * The public website's own palette and faces. The app's default theme above is built from the same paper, ink
+   * and saffron. A warm "paper" page, a deep "ink" for the dark bands, saffron for marks and highlights.
+   * Bricolage Grotesque sets the headings (src/fonts.ts loads it for the app and the site), Instrument Serif
+   * italic only the one accent phrase in a headline (src/site/site-fonts.ts, so the app never downloads it).
+   */
+  --font-brand: 'Bricolage Grotesque Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --color-paper: #faf8f4;
+  --color-paper-deep: #f1ece3;
+  --color-ink: #0b1222;
+  --color-ink-soft: #172036;
+  --color-saffron: #f5a524;
+  --color-saffron-soft: #fff1d6;
+  /* text on saffron-soft (7:1) */
+  --color-saffron-ink: #7a4a00;
+
+  /* rounder than stock: controls 10px, cards 16px */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+
+  /* soft shadows tinted with the ink instead of black */
+  --shadow-xs: 0 1px 2px rgb(11 18 34 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(11 18 34 / 0.07), 0 4px 12px rgb(11 18 34 / 0.06);
+  --shadow: 0 1px 2px rgb(11 18 34 / 0.07), 0 4px 12px rgb(11 18 34 / 0.06);
+  --shadow-md: 0 1px 2px rgb(11 18 34 / 0.07), 0 10px 24px rgb(11 18 34 / 0.08);
+  --shadow-lg: 0 1px 2px rgb(11 18 34 / 0.07), 0 14px 34px rgb(11 18 34 / 0.1);
+  --shadow-xl: 0 2px 4px rgb(11 18 34 / 0.07), 0 30px 70px rgb(11 18 34 / 0.18);
+}
+
+@layer base {
+  /*
+   * The whole app is drawn at 90 % of the browser's default size, like a 90 % browser zoom: Tailwind's text,
+   * spacing, widths and radii are all rem, so they follow this root size. The few sizes set in JavaScript
+   * pixels go through shared/utils/ui-scale.ts. Media queries still break at the same widths (their rem is
+   * the browser default, not this).
+   */
+  html {
+    font-size: 90%;
+    font-family: var(--font-sans);
+    color: var(--color-gray-900);
+    background: var(--color-gray-50);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  /*
+   * Bricolage has an optical-size axis (src/fonts.ts): left to the browser, a small heading gets the open text cut
+   * and a big one the tight display cut. The website's headlines (`font-brand`) keep the display cut at every size,
+   * the look the site was designed with.
+   */
+  .font-brand {
+    font-optical-sizing: none;
+    font-variation-settings: 'opsz' 96;
+  }
+
+  /* Tailwind v4 resets buttons to the default cursor */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-blue-600);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-highlight);
+    color: var(--color-highlight-ink);
+  }
+
+  /*
+   * Links in the accent colour carry the mark as an underline. On the default theme the accent is the ink, the
+   * same as body text, so without it a link would look like any other word. Only real links (<a>, which React
+   * Router's <Link> renders): icon colours and accent-coloured buttons keep no line. A class such as no-underline
+   * still wins, utilities come after this layer.
+   */
+  a:where(.text-blue-600, .text-blue-700, .text-blue-800) {
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-mark);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  /*
+   * Text fields: every text-like input (and textarea) gets a hairline edge, padding and a focus ring by default (an
+   * accent edge with a soft glow in the mark colour)
+   * (Tailwind v4 draws no border without a width). A field's own utility classes still win.
+   */
+  input:where(
+    [type='text'],
+    [type='email'],
+    [type='password'],
+    [type='number'],
+    [type='search'],
+    [type='url'],
+    [type='tel'],
+    :not([type])
+  ),
+  textarea {
+    border: 1px solid var(--color-gray-300);
+    border-radius: var(--radius-md);
+    padding: 0.5rem 0.75rem;
+    background: var(--color-white); /* the card surface: white, or the theme's (plan 07, 3.20) */
+    color: var(--color-gray-900);
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  input:where(
+      [type='text'],
+      [type='email'],
+      [type='password'],
+      [type='number'],
+      [type='search'],
+      [type='url'],
+      [type='tel'],
+      :not([type])
+    ):focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--color-blue-600);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-mark) 35%, transparent);
+  }
+  ::placeholder {
+    color: var(--color-gray-400);
+  }
+
+  /*
+   * Scrollbars: one quiet style wherever something scrolls, the page included. A slim rounded thumb in the
+   * theme's gray on a clear track, a step darker on hover. The colours come from the gray scale, so the dark
+   * themes (which turn that scale around) get a matching bar. A box only shows a bar when its content is
+   * taller or wider than it (overflow-auto); strips that scroll sideways without needing a bar use the
+   * `no-scrollbar` utility below.
+   *
+   * Chrome, Edge and Safari draw the ::-webkit-scrollbar rules. Firefox has no such selector and reads the
+   * standard properties instead; they are set only there, because Chrome 121+ lets them override the
+   * pseudo-elements (and would draw its own thicker bar).
+   */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-gray-300);
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-gray-400);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-gray-300) transparent;
+    }
+  }
+
+  /*
+   * Every page keeps the scrollbar's room even when it is too short to scroll (shared/page-frame.ts,
+   * STABLE_GUTTER), so headers and content sit at the same x on every page: the website, the docs and sign-in,
+   * and the app, where full-height screens such as SQL Lab get a slim empty strip at the right instead.
+   */
+  html:has(.dv-stable-gutter) {
+    scrollbar-gutter: stable;
+  }
+
+  /*
+   * Menus and dialogs (Radix) lock the page's scroll while open and add a right margin the width of the
+   * scrollbar, to make up for the bar they hide. These pages keep that room anyway, so the margin would be
+   * counted twice: the page would slide left and show an empty strip at the right. Cancel it. The rule is in
+   * a layer, so its !important beats the lock's own (unlayered) !important style.
+   */
+  html:has(.dv-stable-gutter) body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+}
+
+/* A box that still scrolls (wheel, touch, keyboard) but shows no bar: tab rows, chip rows, card carousels. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* The website's "board": a faint dot grid, like a pinboard or a whiteboard. `dot-grid-dark` is the same on ink. */
+@utility dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgb(11 18 34 / 0.13) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+@utility dot-grid-dark {
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.09) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* The saffron marker stroke under a headline's accent phrase (src/site/components/brand.tsx, Accent). */
+@utility marker {
+  background-image: linear-gradient(
+    transparent 50%,
+    rgb(245 165 36 / 0.5) 50%,
+    rgb(245 165 36 / 0.5) 80%,
+    transparent 80%
+  );
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0 0.08em;
+}
+
+/* The website's slow sideways drift (the rows of questions and connectors); paused for reduced motion. */
+@keyframes site-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes site-caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes site-pin {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer components {
+  /* small cobalt caps after a short rule: the label above a section headline */
+  .ai-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font: 700 0.8125rem/1.1 var(--font-sans);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-blue-600);
+  }
+  .ai-eyebrow::before {
+    content: '';
+    width: 1.5rem;
+    height: 3px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+
+  /* the highlighter: a soft cobalt band behind a key phrase */
+  .ai-mark {
+    padding: 0 0.15em;
+    color: var(--color-highlight-ink);
+    background: linear-gradient(
+      transparent 58%,
+      var(--color-highlight) 58%,
+      var(--color-highlight) 92%,
+      transparent 92%
+    );
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* the page texture for brand surfaces (landing hero): a faint dot grid under a cobalt glow */
+  .ai-dot-grid {
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgb(0 62 221 / 0.07), transparent 70%),
+      radial-gradient(circle, #d2d9e6 1.2px, transparent 1.6px) 0 0 / 28px 28px,
+      var(--color-gray-50);
+  }
+
+  /* the dark version for navy chrome (sidebar, call-to-action band, footer) */
+  .ai-dot-grid-navy {
+    background:
+      radial-gradient(900px 400px at 20% -20%, rgb(77 124 255 / 0.22), transparent 70%),
+      radial-gradient(circle, #1b3c7c 1.2px, transparent 1.6px) 0 0 / 28px 28px,
+      var(--color-navy-deep);
+  }
+
+  /* the current item in a navy nav: lighter fill and a pale cobalt bar on its left edge */
+  .ai-nav-active {
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+    box-shadow: inset 3px 0 0 var(--color-highlight);
+  }
+
+  /*
+   * Motion for the landing page's example charts: bars grow up from the baseline, the line is revealed from
+   * left to right, everything else rises in. People who ask their system for less motion get the finished
+   * chart straight away.
+   *
+   * The line is revealed with a clip rather than drawn with a stroke dash: its stroke is non-scaling (2px at
+   * any size), and Chrome measures dashes on such a stroke wrongly, which left gaps in the line.
+   */
+  .ai-anim-grow {
+    transform-origin: bottom;
+    animation: ai-grow 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ai-anim-reveal {
+    animation: ai-reveal 900ms ease-out both;
+  }
+  .ai-anim-fade {
+    animation: ai-fade 400ms ease-out both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ai-anim-grow,
+    .ai-anim-reveal,
+    .ai-anim-fade {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ai-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* the clip runs a few pixels past the box, so the line's round ends are never cut */
+@keyframes ai-reveal {
+  from {
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+  to {
+    clip-path: inset(-4px -4px -4px -4px);
+  }
+}
+
+@keyframes ai-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* in-page links (the landing nav) glide to their section and stop below the sticky header */
+html {
+  scroll-padding-top: 5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ── The app (phase 00) ─────────────────────────────────────────────────────────────────────── */
+
+@layer components {
+  /*
+   * The sign-in pages (features/auth/auth-frame.tsx) wear the website's colours. The app's shared form parts
+   * (Button, TextField, Checkbox, Spinner) are drawn with the cobalt utilities; Tailwind writes those as
+   * var(--color-blue-600) and so on, so pointing the variables at ink and paper here recolours them for every
+   * sign-in screen at once (sign-in, sign-up, reset, find, two-step, invite) and nowhere else in the app.
+   */
+  .dv-auth {
+    --color-blue-50: var(--color-paper);
+    --color-blue-100: var(--color-paper-deep);
+    --color-blue-200: color-mix(in oklab, var(--color-ink) 14%, white);
+    --color-blue-300: color-mix(in oklab, var(--color-ink) 30%, white);
+    --color-blue-600: var(--color-ink);
+    --color-blue-700: var(--color-ink-soft);
+    --color-blue-800: var(--color-ink);
+    --color-highlight: var(--color-saffron-soft);
+    --color-highlight-ink: var(--color-saffron-ink);
+  }
+
+  /* "Loading Workspace": the thin bar fills from the left, then starts again */
+  .dv-boot-bar {
+    width: 100%;
+    transform-origin: left;
+    animation: dv-boot 1.6s ease-in-out infinite;
+  }
+
+  /* the Unsaved changes bar slides up from the bottom edge */
+  .dv-slide-up {
+    animation: dv-slide-up 200ms ease-out both;
+  }
+
+  /* a setting opened from Search settings flashes once so the eye finds it */
+  .dv-flash {
+    border-radius: 0.5rem;
+    animation: dv-flash 1.6s ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dv-boot-bar {
+      animation: none;
+      transform: scaleX(0.6);
+    }
+    .dv-slide-up {
+      animation: none;
+    }
+    .dv-flash {
+      animation: none;
+      outline: 2px solid var(--color-highlight);
+      outline-offset: 4px;
+    }
+  }
+}
+
+@keyframes dv-boot {
+  from {
+    transform: scaleX(0);
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes dv-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes dv-flash {
+  0%,
+  40% {
+    box-shadow: 0 0 0 4px var(--color-highlight);
+  }
+  to {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+/* Dashboard canvas (plan 05, 3.11): the drag shadow and the edge handles take the theme accent. */
+.dash-grid .react-grid-item.react-grid-placeholder {
+  background: var(--dash-accent, #0d9488);
+  opacity: 0.15;
+  border-radius: var(--dash-radius, 12px);
+}
+.dash-grid .react-grid-item > .react-resizable-handle::after {
+  border-color: var(--dash-accent, #0d9488);
+}
+.dash-grid .react-grid-item > .react-resizable-handle {
+  z-index: 15;
+}
+.dash-grid:not(.dash-grid-editing) .react-grid-item {
+  transition: none;
+}

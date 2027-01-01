@@ -1,0 +1,24 @@
+{
+  "spreadsheetId": "1AbCdEfGhIjKlMnOpQrStUv",
+  "valueRanges": [
+    {
+      "range": "Orders!A1:D5",
+      "majorDimension": "ROWS",
+      "values": [
+        ["Order ID", "Order date", "Region", "Amount"],
+        [1001, "05/01/2026", "North", 1250.5],
+        [1002, "06/01/2026", "South", 980],
+        [],
+        [1003, "07/01/2026", "North", 1500]
+      ]
+    },
+    {
+      "range": "Returns!A1:B2",
+      "majorDimension": "ROWS",
+      "values": [
+        ["Order ID", "Reason"],
+        [1002, "Damaged"]
+      ]
+    }
+  ]
+}

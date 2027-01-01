@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Askboard">
+  <defs>
+    <linearGradient id="askboard-tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2640"/>
+      <stop offset="1" stop-color="#0b1222"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#askboard-tile)"/>
+  <path fill="#ffffff" d="M18 12H46A8 8 0 0 1 54 20V38A8 8 0 0 1 46 46H29L20.6 52.7C19.6 53.5 18 52.8 18 51.5V46A8 8 0 0 1 10 38V20A8 8 0 0 1 18 12Z"/>
+  <rect x="18.5" y="30" width="7" height="9" rx="2" fill="#0b1222"/>
+  <rect x="28.5" y="24" width="7" height="15" rx="2" fill="#0b1222"/>
+  <rect x="38.5" y="18" width="7" height="21" rx="2" fill="#f5a524"/>
+</svg>
